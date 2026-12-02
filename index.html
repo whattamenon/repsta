@@ -199,7 +199,7 @@ const IC={
   dumb:'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
   trash:'M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12M9 7V4h6v3',
   grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
-  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',copy:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
   home:'<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1v-8z"/>',
   history:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
   routines:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
@@ -329,7 +329,7 @@ function fmtSets(s,name){
   if(same)return (s.length>1?s.length+' × ':'')+fmtSet(name,s[0])+rp;
   return s.map(x=>fmtSet(name,x)).join(' · ')+rp;
 }
-const fnumInput=(f,s,attrs,label)=>`<input class="num" type="number" inputmode="decimal" enterkeyhint="next" step="${f.inStep}" min="${f.min}" ${attrs} data-f="${f.k}" value="${f.disp(s[f.k])}" aria-label="${esc(label)} ${f.l().toLowerCase()}">`;
+const fnumInput=(f,s,attrs,label)=>`<input class="num" type="number" inputmode="decimal" enterkeyhint="next" step="${f.inStep}" min="${f.disp(f.min)}" ${attrs} data-f="${f.k}" value="${f.disp(s[f.k])}" aria-label="${esc(label)} ${f.l().toLowerCase()}">`;
 
 
 /* ---------- routing ---------- */
@@ -550,7 +550,7 @@ function histCard(w,i,pr){
   return `<div class="group">${hd}${rows}<div style="background:var(--card);border-radius:0 0 28px 28px;box-shadow:0 8px 22px rgba(0,0,0,.05);padding:0 16px 8px;display:flex;justify-content:flex-end;align-items:center;gap:8px">${foot}</div></div>`;
 }
 function chart(name){
-  const pts=W.filter(w=>(w.exs||[]).some(e=>e.name===name)).map(w=>{const e=w.exs.find(x=>x.name===name);return{t:w.at,v:Math.max(...e.sets.map(s=>score(name,s)))}}).sort((a,b)=>a.t-b.t).slice(-24);
+  const pts=W.filter(w=>(w.exs||[]).some(e=>e.name===name)).map(w=>({t:w.at,v:Math.max(...w.exs.filter(x=>x.name===name).flatMap(e=>e.sets.map(s=>score(name,s))))})).sort((a,b)=>a.t-b.t).slice(-24);
   if(!pts.length)return '';
   const Wd=342,H=170,L=44,Rr=14,T=14,B=28;
   const cv=kindOf(name)==='wr'?fwv:x=>Math.round(x*10)/10;const vs=pts.map(p=>cv(p.v));let lo=Math.min(...vs),hi=Math.max(...vs);
@@ -652,7 +652,7 @@ function exList(items){
 function tCard(e,i){
   const fl=fields(e.name),prev=fl.length<=2,k=kindOf(e.name);
   const cols=k==='wr'?'30px minmax(0,1fr) 64px 56px 36px':`30px ${prev?'minmax(0,1fr) ':''}${fl.map(()=>'minmax(0,1fr)').join(' ')} 36px`;
-  return `<div class="tcard" data-card="${e.id}"><div style="display:flex;align-items:center;gap:8px"><button class="grip" data-grip="${e.id}" aria-label="Reorder ${esc(e.name)}. Use arrow keys to move." >${svg(IC.grip,24,4)}</button>${exTile(e.name)}<span class="disp" style="flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere">${esc(e.name)}</span><button class="fieldbtn press" data-act="rmEx" data-id="${e.id}" aria-label="Remove ${esc(e.name)}">${svg(IC.trash,22,2.2)}</button></div>
+  return `<div class="tcard" data-card="${e.id}"><div style="display:flex;align-items:center;gap:8px"><button class="grip" data-grip="${e.id}" aria-label="Reorder ${esc(e.name)}. Use arrow keys to move." >${svg(IC.grip,24,4)}</button>${exTile(e.name)}<span class="disp" style="flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere">${esc(e.name)}</span><button class="fieldbtn press" data-act="dupEx" data-id="${e.id}" aria-label="Add ${esc(e.name)} again">${svg(IC.copy,20,2.2)}</button><button class="fieldbtn press" data-act="rmEx" data-id="${e.id}" aria-label="Remove ${esc(e.name)}">${svg(IC.trash,22,2.2)}</button></div>
 <div class="targets" style="grid-template-columns:${cols}"><span class="h">Set</span>${prev?'<span class="h">Previous</span>':''}${fl.map(f=>`<span class="h">${f.l()}</span>`).join('')}<span></span>
 ${e.sets.map((s,j)=>`<span style="text-align:center;font-weight:800;font-size:15px">${j+1}</span>${prev?`<span style="text-align:center;font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums">${prevText(e.name,j)}</span>`:''}${fl.map(f=>fnumInput(f,s,`data-in="tf" data-id="${e.id}" data-j="${j}"`,e.name+' set '+(j+1))).join('')}<button class="fieldbtn press" style="width:36px;height:36px;flex-basis:36px;border-radius:18px" data-act="rmSet" data-id="${e.id}" data-j="${j}" aria-label="Remove set ${j+1}" ${e.sets.length<2?'disabled style="width:36px;height:36px;opacity:.3"':''}>${svg(IC.minus,18,3)}</button>`).join('')}</div>
 <button class="addset press" data-act="addSet" data-id="${e.id}">${svg(IC.plus,18,3)}Add set</button></div>`;
@@ -887,6 +887,7 @@ const ACT={
     else{const g=plan();R.exs.push({id:uid(),name:d.v,sets:Array.from({length:defCount(d.v,g)},(_,j)=>mergePrev(d.v,g,j))})}
     const sc=root.querySelector('.body').scrollTop;render();root.querySelector('.body').scrollTop=sc;
   },
+  dupEx:d=>{const i=R.exs.findIndex(e=>e.id===d.id);if(i<0)return;const c=clone(R.exs[i]);c.id=uid();R.exs.splice(i+1,0,c);toast(c.name+' added again');render()},
   rmEx:d=>{R.exs=R.exs.filter(e=>e.id!==d.id);if(!R.exs.length)R.step='exercises';render()},
   rmSet:d=>{const e=R.exs.find(x=>x.id===d.id);if(e.sets.length>1)e.sets.splice(+d.j,1);render()},
   addSet:d=>{const e=R.exs.find(x=>x.id===d.id),l=e.sets[e.sets.length-1]||defSet(e.name,plan());e.sets.push(cleanSet(e.name,l));render()},
@@ -919,15 +920,15 @@ const IN={
   pname:t=>{S.settings.name=t.value;save()},
   rname:t=>{R.name=t.value;const b=$('#rnext');if(b)b.disabled=!t.value.trim()},
   rq:t=>{R.q=t.value;$('#exlist').innerHTML=exList(LIB.filter(x=>(R.cat==='All'||x.cat===R.cat)&&x.name.includes(R.q.toLowerCase())))},
-  tf:t=>{const e=R.exs.find(x=>x.id===t.dataset.id);if(!e)return;const f=fields(e.name).find(x=>x.k===t.dataset.f),v=parseFloat(t.value);if(f&&!isNaN(v)&&v>=f.min)e.sets[+t.dataset.j][f.k]=f.parse(v)},
+  tf:t=>{const e=R.exs.find(x=>x.id===t.dataset.id);if(!e)return;const f=fields(e.name).find(x=>x.k===t.dataset.f),v=parseFloat(t.value);if(f&&!isNaN(v)&&f.parse(v)>=f.min)e.sets[+t.dataset.j][f.k]=f.parse(v)},
   pq:t=>{UI.pick.q=t.value;$('#pickList').innerHTML=pickRows(LIB.filter(x=>(UI.pick.cat==='All'||x.cat===UI.pick.cat)&&x.name.includes(t.value.toLowerCase())))},
-  wf:t=>{const A=S.active,e=A&&A.exs[+t.dataset.i];if(!e)return;const f=fields(e.name).find(x=>x.k===t.dataset.f),v=parseFloat(t.value);if(f&&!isNaN(v)&&v>=f.min){e.sets[+t.dataset.j][f.k]=f.parse(v);save()}},
-  ef:t=>{const e=UI.ed.exs[+t.dataset.e],f=fields(e.name).find(x=>x.k===t.dataset.f),v=parseFloat(t.value);if(f&&!isNaN(v)&&v>=f.min)e.sets[+t.dataset.j][f.k]=f.parse(v)},
+  wf:t=>{const A=S.active,e=A&&A.exs[+t.dataset.i];if(!e)return;const f=fields(e.name).find(x=>x.k===t.dataset.f),v=parseFloat(t.value);if(f&&!isNaN(v)&&f.parse(v)>=f.min){e.sets[+t.dataset.j][f.k]=f.parse(v);save()}},
+  ef:t=>{const e=UI.ed.exs[+t.dataset.e],f=fields(e.name).find(x=>x.k===t.dataset.f),v=parseFloat(t.value);if(f&&!isNaN(v)&&f.parse(v)>=f.min)e.sets[+t.dataset.j][f.k]=f.parse(v)},
   erpe:t=>{const s=UI.ed.exs[+t.dataset.e].sets[+t.dataset.j],v=parseFloat(t.value);s.rpe=(v>=1&&v<=10)?String(v):''},
   enote:t=>{UI.ed.note=t.value},
   snote:t=>{const w=W.find(x=>x.id===lastId)||W[0];w.note=t.value;lsSet();clearTimeout(IN.snT);IN.snT=setTimeout(()=>saveW(w),500)},
 };
-const HAP={theme:8,addSet:10,rmSet:7,edRm:7,adj:6,adjCur:6,start:20,startSet:14,startSetFromRest:14,skipRest:8,addRest:6,pickEx:12,addEx:8,swapEx:8,skipEx:10,saveEdit:[12,60,12],editW:6,hist:5,open:5,wopen:5,hex:5,wAddSet:10,wRmSet:7,wRmEx:8,tplYes:[12,60,12],tplNo:8,toOverview:6,prall:5,goal:8,tpl:8,rtoggle:8,delW:[18,50,18],endWorkout:12,discard:12,pickCat:5,newRoutine:8,saveRoutine:[12,60,12]};
+const HAP={theme:8,addSet:10,rmSet:7,edRm:7,adj:6,adjCur:6,start:20,startSet:14,startSetFromRest:14,skipRest:8,addRest:6,pickEx:12,addEx:8,swapEx:8,skipEx:10,saveEdit:[12,60,12],editW:6,hist:5,open:5,wopen:5,hex:5,dupEx:10,wAddSet:10,wRmSet:7,wRmEx:8,tplYes:[12,60,12],tplNo:8,toOverview:6,prall:5,goal:8,tpl:8,rtoggle:8,delW:[18,50,18],endWorkout:12,discard:12,pickCat:5,newRoutine:8,saveRoutine:[12,60,12]};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;flushField();const hp=HAP[t.dataset.act];if(hp)haptic(hp);const f=ACT[t.dataset.act];if(f)f(t.dataset,t,e)});
 document.addEventListener('click',e=>{if(e.target.closest('.nav a'))haptic(5)});
 document.addEventListener('input',e=>{const t=e.target.closest('[data-in]');if(t&&IN[t.dataset.in])IN[t.dataset.in](t,e)});
